@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>SeatWeave · Two-shuttle planner</title>
+  <link rel="stylesheet" href="desk.css">
+  <script defer src="core.js"></script>
+  <script defer src="desk.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="brand">
+      <svg viewBox="0 0 48 40" width="44" height="38" aria-hidden="true" fill="none" stroke-width="7">
+        <path stroke="#ffd164" d="M2 9H15Q20 9 24 20T34 31H46"/>
+        <path stroke="#79e5ce" d="M2 31H15Q20 31 24 20T34 9H46"/>
+      </svg>
+      SeatWeave
+    </div>
+    <span>Two-shuttle planner</span>
+    <a href="#guide">How it works ↓</a>
+  </div>
+</header>
+<main class="wrap">
+  <div class="title">
+    <div>
+      <div class="eyebrow">Dispatch desk &nbsp; / &nbsp; 01</div>
+      <h1>Keep parties together.</h1>
+      <p>Reassign whole bookings with the fewest passenger moves.</p>
+    </div>
+    <svg class="landscape" viewBox="0 0 410 116" aria-hidden="true">
+      <circle cx="304" cy="43" r="37" fill="#ffb752"/>
+      <path d="M30 103 100 51 119 62 202 6 304 92 350 69 410 112H30" fill="#81b4ab"/>
+      <path d="M151 41 202 6 249 46 212 29 205 41 190 27Z" fill="#fffdf5"/>
+      <path d="M0 110 81 83 118 92 153 69 246 104 349 50 410 106V114H0Z" fill="#22635c"/>
+      <path d="M0 111Q137 87 242 102T410 105V116H0" fill="#103e3d"/>
+      <g transform="translate(191 53)">
+        <rect x="0" y="0" width="115" height="43" rx="8" fill="#ffce60" stroke="#103e3d" stroke-width="3"/>
+        <path d="M7 9H27V25H7ZM32 9H52V25H32ZM57 9H77V25H57ZM88 9H109V25H88Z" fill="#103e3d"/>
+        <path d="M0 32H114" stroke="#d44d2d" stroke-width="4"/>
+        <circle cx="20" cy="43" r="8" fill="#103e3d"/><circle cx="95" cy="43" r="8" fill="#103e3d"/>
+        <circle cx="20" cy="43" r="3" fill="white"/><circle cx="95" cy="43" r="3" fill="white"/>
+      </g>
+    </svg>
+  </div>
+  <noscript>This planner needs JavaScript. You can also run the local tests with Node.</noscript>
+  <div class="layout">
+    <section class="card controls" aria-labelledby="settings">
+      <h2 id="settings">Bookings</h2>
+      <label for="example">Start with a scenario</label>
+      <select id="example">
+        <option value="shift">Vehicle swap</option>
+        <option value="pairs">Six seats, three pairs</option>
+        <option value="pinned">Reserved seats</option>
+        <option value="tie">80 solo travellers</option>
+        <option value="custom" disabled>Custom manifest</option>
+      </select>
+      <div class="twins">
+        <label>Seats in A<input id="left" inputmode="numeric" autocomplete="off" aria-describedby="hint"></label>
+        <label>Seats in B<input id="right" inputmode="numeric" autocomplete="off" aria-describedby="hint"></label>
+      </div>
+      <label for="bookings">Booking ID &nbsp; · &nbsp; people &nbsp; · &nbsp; vehicle</label>
+      <textarea id="bookings" rows="6" wrap="off" spellcheck="false" autocomplete="off" aria-describedby="hint"></textarea>
+      <p id="hint">Use codes only. A or B marks the current shuttle. A! or B! locks it. A hyphen (-) means unassigned. Enter 0 to 80 seats per shuttle.</p>
+      <div class="buttons">
+        <button id="reset">Reset</button>
+        <button id="run" class="primary">Find a plan →</button>
+      </div>
+    </section>
+    <section class="result" aria-labelledby="outcome">
+      <div class="card receipt">
+        <div class="top">
+          <div class="eyebrow" id="state">Checking</div>
+          <button id="print" disabled>Print plan</button>
+        </div>
+        <div role="status" aria-atomic="true"><h2 id="outcome">Reading bookings…</h2><p id="summary"></p></div>
+        <div id="manifest"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <section id="proof" class="card" hidden>
+        <h2>Why this works</h2>
+        <p id="reason"></p>
+        <div id="chart" aria-hidden="true"></div>
+        <details><summary>Inspect all reachable loads</summary><p id="loads"></p></details>
+        <button id="repair" class="primary" hidden></button>
+      </section>
+    </section>
+  </div>
+  <details id="guide" class="card">
+    <summary>How it works</summary>
+    <p>Enter one party per line. Use a letter followed by up to 11 letters, digits or hyphens. Codes ignore case. Each party has 1–80 people. Use at most 80 parties and 4,096 characters of plain ASCII, including line breaks. Blank lines are fine.</p>
+    <p>SeatWeave lists every possible passenger count for shuttle A while keeping locked parties in place. For each count it retains the fewest people who would change vehicles. New bookings cost zero moves. A tie goes to the first assignment alphabetically, reading A and B in input order.</p>
+    <p>If no plan fits, the preview shows the smallest total seat increase and then the fewest moves. The number of ways counts whole booking assignments tied on both measures. Swapping seats within one shuttle does not count.</p>
+    <p>Capacity only. Check vehicle limits, accessibility, equipment and boarding needs separately. Calculations stay in this tab. Printing or saving a PDF creates a separate copy.</p>
+  </details>
+  <footer>SeatWeave &nbsp; / &nbsp; Local calculations • No sign-in • No tracking</footer>
+</main>
+</body>
+</html>
