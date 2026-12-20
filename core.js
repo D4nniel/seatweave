@@ -67,6 +67,25 @@ const SeatWeave = (() => {
     return next;
   }
 
+  // Keep the mathematical lower bound separate from what a dispatcher can
+  // actually enter. For a positive minimum at least one vehicle is full
+  // after expansion. Its load fixes the other load, so no option is repeated.
+  function boundedRepairs(states, total, caps) {
+    const options = [];
+    let least = Infinity;
+    for (const [a, {moved, path, count}] of states) {
+      const b = total - a;
+      if (a > 80 || b > 80) continue;
+      const revised = [Math.max(a, caps[0]), Math.max(b, caps[1])];
+      const extra = revised[0] + revised[1] - caps[0] - caps[1];
+      if (extra > least) continue;
+      if (extra < least) options.length = 0;
+      least = extra;
+      options.push({caps: revised, moved, path, count: count.toString()});
+    }
+    return options.sort((x,y) => x.moved - y.moved || x.path.localeCompare(y.path));
+  }
+
   function plan(left, right, text) {
     const caps = [capacity(left, 'A'), capacity(right, 'B')];
     const rows = readBookings(text);
@@ -85,6 +104,7 @@ const SeatWeave = (() => {
     const loads = [...states.keys()].sort((a, b) => a - b);
     return {
       ...winner, count: winner.count.toString(), rows, total, caps, loads,
+      repairs: winner.extra ? boundedRepairs(states, total, caps) : [],
       interval: [Math.max(0, total - caps[1]), Math.min(total, caps[0])]
     };
   }

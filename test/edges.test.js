@@ -16,9 +16,42 @@ test('maximum loads are not silently clipped', () => {
   const list = Array.from({length:80},(_,i)=>'X'+i+' 80 -').join('\n');
   const r = plan('0','0',list);
   assert.equal(r.extra,6400);
+  assert.deepEqual(r.repairs,[]);
   assert.equal(r.loads.length,81);
   assert.deepEqual(r.interval,[6400,0]);
   assert.deepEqual(r.need,[6400,0]);
+});
+
+test('a preferred expansion beyond 80 must not hide a valid alternative', () => {
+  const r = plan('80','0','X 80 A\nY 1 A');
+  assert.deepEqual(r.seats,[81,0]);
+  assert.deepEqual(r.repairs,[{caps:[80,1], moved:1, count:'1', path:'AB'}]);
+  const costly = plan('80','0','X 41 A\nY 40 A');
+  assert.equal(costly.extra,1);
+  assert.deepEqual(costly.repairs,[{caps:[80,40], moved:40, count:'1', path:'AB'}]);
+  assert.deepEqual(plan('80','0','X 41 A!\nY 40 A!').repairs,[]);
+});
+
+test('each minimum expansion replays its own best move cost, example and count', () => {
+  const text = 'X 2 A\nY 2 A\nZ 2 B';
+  const r = plan('3','3',text);
+  assert.deepEqual(r.repairs,[
+    {caps:[4,3], moved:0, count:'1', path:'AAB'},
+    {caps:[3,4], moved:2, count:'2', path:'ABB'}
+  ]);
+  for (const option of r.repairs) {
+    const {extra,moved,count,path,repairs} = plan(...option.caps.map(String),text);
+    assert.deepEqual({extra,moved,count,path,repairs},
+      {extra:0,moved:option.moved,count:option.count,path:option.path,repairs:[]});
+  }
+});
+
+test('all 81 ways to add 80 seats, with exact counts even above safe integers', () => {
+  const text = Array.from({length:80},(_,i)=>'S'+i+' 1 -').join('\n');
+  const {repairs} = plan('0','0',text);
+  assert.equal(repairs.length,81);
+  assert.equal(repairs[40].count,'107507208733336176461620');
+  assert.equal(repairs.reduce((n,r) => n + BigInt(r.count),0n),2n**80n);
 });
 
 test('dense reachable loads close to the upper bound', () => {

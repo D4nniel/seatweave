@@ -4,6 +4,7 @@ const examples = {
   shift: ['8','8','P01 4 A\nP02 3 A\nP03 2 A\nP04 3 B!\nP05 2 B\nP06 2 -'],
   pairs: ['3','3','M01 2 -\nM02 2 -\nM03 2 -'],
   pinned: ['4','7','G01 3 A!\nG02 3 A!\nG03 2 B\nG04 1 -'],
+  limit: ['80','0','TEAM 80 A\nSOLO 1 A'],
   tie: ['40','40',Array.from({length:80}, (_,i) => 'S' + (i+1) + ' 1 -').join('\n')]
 };
 const byId = id => document.getElementById(id);
@@ -50,6 +51,7 @@ function explain(r) {
   if (r.extra) {
     const changes = ['A','B'].map((s,i)=>r.need[i] ? s+' +'+r.need[i] : '').filter(Boolean);
     text += 'Minimum expansion for this preview — ' + changes.join(', ') + '.';
+    if (r.seats.some(n=>n>80)) text += ' This preview exceeds the 80-seat limit.';
   }
   byId('reason').textContent = text;
   byId('loads').textContent = 'Possible loads for A including overflows — ' + r.loads.join(', ') + '.';
@@ -67,20 +69,48 @@ function explain(r) {
     }
     chart.append(element('small','Filled = reachable   /   Outline = target   /   ★ = selected'));
   }
-  const repair = byId('repair');
-  repair.onclick = null;
-  repair.hidden = r.extra===0 || r.seats.some(n=>n>80);
-  if (!repair.hidden) {
-    repair.textContent = 'Try expanded capacity (+' + r.extra + ')';
-    repair.onclick = () => {
-      fields[0].value = r.caps[0] + r.need[0];
-      fields[1].value = r.caps[1] + r.need[1];
-      scenario.value='custom';
-      update();
-      byId('run').focus();
-    };
-  }
+  if (r.extra) offerRepairs(r);
   byId('proof').hidden = false;
+}
+
+function offerRepairs(r) {
+  byId('review').hidden = false;
+  byId('alternatives').hidden = false;
+  const menu = byId('expansion');
+  const repair = byId('repair');
+  const note = byId('limitNote');
+  const available = r.repairs.length > 0;
+  menu.hidden = byId('expandLabel').hidden = repair.hidden = !available;
+  if (!available) {
+    note.textContent = 'No expansion can fit all parties within the limit. Review the fleet or bookings.';
+    return;
+  }
+  const [a,b] = r.repairs[0].caps;
+  const extra = a + b - r.caps[0] - r.caps[1];
+  note.textContent = extra > r.extra
+    ? 'The smallest usable expansion needs ' + extra + ' more seats in total.'
+    : r.repairs.length === 1 ? 'Only one minimum expansion fits.'
+    : 'Each option adds the same number of seats. Fewest transfers first.';
+  for (const {caps:[left,right]} of r.repairs) {
+    menu.append(element('option', 'A · ' + left + '  /  B · ' + right));
+  }
+  const chosen = () => r.repairs[menu.selectedIndex];
+  menu.onchange = () => {
+    const {moved,count} = chosen();
+    byId('impact').textContent = moved + (moved===1 ? ' transfer' : ' transfers') +
+      ' · ' + count + (count==='1' ? ' optimal assignment' : ' optimal assignments');
+  };
+  menu.onchange();
+  repair.textContent = 'Try expanded capacity (+' + extra + ')';
+  repair.onclick = () => {
+    const {caps} = chosen();
+    fields[0].value = caps[0];
+    fields[1].value = caps[1];
+    scenario.value='custom';
+    update();
+    byId('run').focus();
+    byId('outcome').scrollIntoView({block:'center'});
+  };
 }
 
 function update() {
@@ -88,6 +118,13 @@ function update() {
   const manifest = byId('manifest');
   manifest.replaceChildren();
   byId('proof').hidden = true;
+  byId('review').hidden = true;
+  byId('alternatives').hidden = true;
+  byId('expansion').onchange = null;
+  byId('expansion').replaceChildren();
+  byId('impact').textContent = '';
+  byId('repair').onclick = null;
+  byId('repair').hidden = true;
   byId('legend').textContent = '';
   byId('print').disabled = true;
   let r;

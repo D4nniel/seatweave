@@ -72,7 +72,12 @@ small{display:block;width:100%;margin:6px 0;color:var(--muted);white-space:pre-w
 summary{font-size:.9rem;font-weight:700;line-height:1.5;padding-block:11px}
 details p{max-width:80ch;margin:7px 0}
 #guide{padding-block:9px}
-#repair{margin-top:10px}
+#alternatives{border-top:1px solid var(--line);padding-top:15px;margin-top:16px}
+#alternatives h3{margin:0 0 6px;background:none;padding:0}
+#review{display:inline-block;padding:12px 0;font-weight:650}
+#expansion{font-variant-numeric:tabular-nums}
+#impact{margin-top:8px;overflow-wrap:anywhere;font-weight:600}
+#repair{margin-top:12px}
 footer{padding:20px 0 30px;color:var(--muted)}
 @media(max-width:960px){
   .layout{grid-template-columns:37% minmax(0,1fr);gap:13px}

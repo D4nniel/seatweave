@@ -26,7 +26,23 @@ function reference(rows, a, b) {
   const first = choices[0];
   const count = choices.filter(p => p.extra === first.extra && p.moved === first.moved).length;
   const loads = [...new Set(choices.map(p => p.seats[0]))].sort((x,y)=>x-y);
-  return {...first, count:String(count), loads};
+  // Try actual pairs of revised capacities, then board every legal manifest.
+  // The first expansion cost with a fit may exceed the unconstrained optimum.
+  const repairs = [];
+  const bounded = choices.find(p => p.seats.every(n => n <= 80));
+  if (first.extra && bounded) {
+    for (let plusA = 0; plusA <= bounded.extra; plusA++) {
+      const caps = [a + plusA, b + bounded.extra - plusA];
+      if (Math.max(...caps) > 80) continue;
+      const fits = choices.filter(p => p.seats[0] <= caps[0] && p.seats[1] <= caps[1]);
+      if (!fits.length) continue;
+      const moved = Math.min(...fits.map(p => p.moved));
+      const best = fits.filter(p => p.moved === moved).sort((u,v) => u.path.localeCompare(v.path));
+      repairs.push({caps, moved, path:best[0].path, count:String(best.length)});
+    }
+    repairs.sort((u,v) => u.moved-v.moved || u.path.localeCompare(v.path));
+  }
+  return {...first, count:String(count), loads, repairs};
 }
 
 function check(rows, a, b) {

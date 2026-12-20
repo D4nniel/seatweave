@@ -23,7 +23,8 @@ To inspect **core.js only** with the Node coverage tool, run `node --test --expe
 | Scenario | What to check |
 | --- | --- |
 | Vehicle swap | A has nine booked and B has five. Two new travellers arrive together. Moving the pair P03 would leave one vacancy on each shuttle. Instead P02 moves to B, making room for P06. Both loads are eight. |
-| Six seats, three pairs | The target is outlined. No filled square reaches it. The minimum repair adds one seat. Six equally optimal assignments become three when you expand A only. |
+| Six seats, three pairs | The target is outlined. No filled square reaches it. Six equally optimal assignments become three when you expand A only. Try expanding B instead. You get three different assignments. |
+| The 81st traveller | A has 80 seats and B is closed. Adding one seat on A would avoid all moves but exceeds the input limit. Open one seat on B and transfer the solo traveller. |
 | Reserved seats | Two locked parties need six seats in A. Free capacity on B cannot help. |
 | 80 solo travellers | The optimal count is exactly 107507208733336176461620, the central binomial coefficient for 80. |
 | Type `X 1 A` and `x 1 B` on separate lines | The error names line 2. The previous plan disappears. |
@@ -56,7 +57,7 @@ console.log(r.interval, r.loads, r.extra, r.need, r.count, r.path)
 // [3,3] [0,2,4,6] 1 [1,0] '6' 'AAB'
 ```
 
-An invalid manifest throws an Error. A valid but impossible manifest returns a **hypothetical** plan with `extra > 0`. Never use that assignment at current capacity. The print button is disabled for these cases. A theoretical increase may exceed the input cap of 80. The UI offers a one-click simulation only when both revised capacities fit the allowed range.
+An invalid manifest throws an Error. A valid but impossible manifest returns a **hypothetical** plan with `extra > 0`. Never use that assignment at current capacity. The print button is disabled for these cases.
 
 ## What the answer guarantees
 
@@ -65,6 +66,14 @@ An invalid manifest throws an Error. A valid but impossible manifest returns a *
 3. Count all assignments tied on both measures. Among them show the alphabetically first path, with one A or B per booking in input order. Moving a party to different seats on the same vehicle creates no new assignment.
 
 For the three-pair case, A can take one pair or two with a one-seat expansion on the other or corresponding side. There are three ways to choose a single pair and three ways to choose two. The displayed example is AAB. The six ways span both repair directions.
+
+### What if one shuttle is already at the limit?
+
+The preview gives the mathematical minimum even if it requires a vehicle larger than 80. For an impossible manifest, `repairs` separately lists **every minimum expansion within the 80-seat limit**. Each option gives revised capacities, its own fewest transfers, exact count and first path. Options are ordered by transfers and then path. The list is empty when the original plan fits or no legal expansion exists.
+
+For example, put two parties of 41 and 40 people on A with capacities 80 and 0. One more seat on A would suffice in theory. In practice, the smallest expansion opens 40 seats on B. Trying it recalculates the plan and moves the smaller party.
+
+For each reachable load that respects the ceiling, raise only the capacities that fall short. Keep all pairs with the lowest total increase. Any plan fitting one such pair must use every added seat, or a smaller expansion would work. Since at least one side gained seats, this fixes its load and thus the other load. Each pair therefore inherits the path, count and move cost of exactly one state.
 
 ### Why one load is enough
 
@@ -80,7 +89,8 @@ For g groups and N passengers the algorithm visits at most O(gN) transitions and
 
 - [Contract tests](test/core.test.js) specify examples before implementation.
 - [Exhaustive comparisons](test/oracle.test.js) enumerate complete A/B paths independently of the planner. They check all 27,750 combinations of one to three parties of size one or two, five marks per party and two capacities from zero to four. Then they check 500 reproducible cases with four to ten parties. They compare the chosen path, seat loads, shortages, transfer cost, tie count and reachable loads. Each reachable load is also checked against the capacity interval.
-- [Boundary tests](test/edges.test.js) cover malformed and ambiguous values, Unicode lookalikes, repeated IDs, whitespace, capacity zero, locks, the length and party caps, dense reachable loads and counts beyond ordinary integer precision.
+- The independent reference also tries the possible splits of the minimum bounded increase and rechecks complete assignments against the new capacities. This catches omitted alternatives and counts accidentally carried over from other splits.
+- [Boundary tests](test/edges.test.js) cover malformed and ambiguous values, Unicode lookalikes, repeated IDs, whitespace, capacity zero, locks, the length and party caps, dense reachable loads and counts beyond ordinary integer precision. One test verifies all 81 minimum expansions for 80 unassigned solo travellers starting from two closed shuttles.
 - Manual browser checks include changing an impossible plan to a feasible one, invalidating an existing result, reset, keyboard activation and narrow layouts. Automated tests cover the solver. They do not establish usability with every browser or assistive technology.
 
 ## AI disclosure
